@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Visit Counter</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <main class="card">
+        <h1>Total page visits</h1>
+        <div id="count" class="count">-</div>
+        <p id="message" role="status">Loading...</p>
+        <button id="refresh" type="button">
+            <span class="icon" aria-hidden="true">↻</span>
+            Refresh page
+            <span class="plus">+1</span>
+        </button>
+        <div class="status">
+            <span>Application: <strong id="app-status" class="gray">checking</strong></span>
+            <span>Database: <strong id="db-status" class="gray">checking</strong></span>
+            <span>Version: <strong id="version">-</strong></span>
+        </div>
+    </main>
+    <script src="script.js"></script>
+</body>
+</html>

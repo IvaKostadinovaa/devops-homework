@@ -108,9 +108,6 @@ Docker, kind and kubectl must be installed.
 kind create cluster --name homework
 ```
 
-Docker on my computer uses cgroup v1, so I also had to set
-`failCgroupV1: false` in the kind configuration.
-
 #### 2. Create the namespace
 
 ```bash

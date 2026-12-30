@@ -77,3 +77,13 @@ The following recording shows that the visit count is kept after
 Before the containers are removed the count is 14. After they are
 started again the count is 15, because opening the page adds one visit.
 The data is preserved because it is stored in the named volume `pgdata`.
+
+## GitHub Container Registry
+
+The application image is published in
+[GitHub Container Registry](https://github.com/IvaKostadinovaa/devops-homework/pkgs/container/visit-counter)
+with the version tag `1.0.0`:
+
+```bash
+docker pull ghcr.io/ivakostadinovaa/visit-counter:1.0.0
+```

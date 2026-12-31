@@ -72,7 +72,7 @@ the required limit of 200 MB.
 ### Data Persistence
 
 The following recording shows that the visit count is kept after
-`docker compose down` and `docker compose up`.
+`docker compose down` and `docker compose up -d`.
 
 ![Data persistence demo](assets/demo.gif)
 
@@ -286,3 +286,164 @@ kubectl delete pod test -n homework
 
 The test Pod could not connect to the database, while
 the application Pods remained ready.
+
+## Homework 3 - Terraform
+
+Terraform is used to create a local Kubernetes cluster with one
+control-plane node and two worker nodes using the kind provider.
+
+The Visit Counter application and PostgreSQL database are deployed
+using a custom Terraform module (`infra/modules/app`) and a Helm chart.
+
+### Environments
+
+| Environment | File | Application replicas |
+|---|---|---:|
+| dev | `envs/dev.tfvars` | 1 |
+| prod | `envs/prod.tfvars` | 3 |
+
+The `env` variable is validated to accept only `dev` or `prod`.
+The database password is not stored in Git. Terraform asks for it.
+
+Both environments use the same local state, so destroy one
+before creating the other.
+
+### Creating the Infrastructure
+
+#### Prerequisites
+
+- Docker
+- Terraform
+- kubectl
+
+#### 1. Initialize Terraform
+
+```bash
+cd infra
+terraform init
+```
+
+#### 2. Format and validate the configuration
+
+```bash
+terraform fmt -recursive
+terraform validate
+```
+
+#### 3. Preview and create the infrastructure
+
+I started with 3 replicas to show the change later:
+
+```bash
+terraform plan -var-file="envs/dev.tfvars" -var="replicas=3"
+terraform apply -var-file="envs/dev.tfvars" -var="replicas=3"
+```
+
+Enter the database password when prompted. Use the same password every time.
+
+#### 4. Check the cluster
+
+```bash
+kubectl get nodes
+```
+
+![Cluster nodes](assets/terraform-nodes.png)
+
+#### 5. Open the application
+
+```bash
+kubectl port-forward service/visit-counter 3000:80 -n homework
+```
+
+Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+### Changing the Number of Replicas
+
+I changed the number of replicas from 3 to 1,
+the value in `dev.tfvars`. The rest stays the same.
+
+```bash
+terraform plan -var-file="envs/dev.tfvars"
+```
+
+Output:
+
+```text
+Terraform will perform the following actions:
+
+  # module.app.helm_release.this will be updated in-place
+  ~ resource "helm_release" "this" {
+      ~ id                         = "visit-counter" -> (known after apply)
+      ~ metadata                   = {
+          + app_version    = (known after apply)
+          ~ chart          = "visit-counter" -> (known after apply)
+          ~ first_deployed = 1798731071 -> (known after apply)
+          ~ last_deployed  = 1798731071 -> (known after apply)
+          ~ name           = "visit-counter" -> (known after apply)
+          ~ namespace      = "homework" -> (known after apply)
+          + notes          = (known after apply)
+          ~ revision       = 1 -> (known after apply)
+          ~ values         = jsonencode(
+                {
+                  - replicas = 3
+                }
+            ) -> (known after apply)
+          ~ version        = "1.0.0" -> (known after apply)
+        } -> (known after apply)
+        name                       = "visit-counter"
+      ~ set                        = [
+          ~ {
+                name  = "replicas"
+              ~ value = "3" -> "1"
+                # (1 unchanged attribute hidden)
+            },
+        ]
+        # (28 unchanged attributes hidden)
+    }
+
+Plan: 0 to add, 1 to change, 0 to destroy.
+```
+
+![Terraform plan](assets/terraform-plan.png)
+
+Only the number of replicas is changed.
+The other values are updated by Helm.
+
+Apply the change and check the Pods:
+
+```bash
+terraform apply -auto-approve -var-file="envs/dev.tfvars"
+kubectl get pods -n homework
+```
+
+![Terraform apply](assets/terraform-apply.png)
+
+One application Pod and the database Pod remain.
+
+### Destroying the Infrastructure
+
+```bash
+terraform destroy -auto-approve -var-file="envs/dev.tfvars"
+```
+
+![Terraform destroy](assets/terraform-destroy.png)
+
+### Terraform State
+
+Terraform state stores information about the managed infrastructure
+and may contain sensitive data, such as database passwords and
+cluster credentials. It is excluded from Git to prevent exposing
+this information. It also changes after every apply, so different
+copies in Git could conflict.
+
+### GitHub Actions (Bonus)
+
+A GitHub Actions workflow runs these checks on every pull request:
+
+- `terraform fmt -check -recursive`
+- `terraform validate`
+- `terraform plan`
+
+The database password for the plan is stored in GitHub Secrets.
+
+![GitHub Actions](assets/github-actions.png)

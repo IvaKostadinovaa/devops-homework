@@ -244,8 +244,8 @@ kubectl get pods -n homework
 ![Deleted Pod is replaced](assets/delete-pod.png)
 
 The Deployment is configured to have three replicas.
-When I delete one Pod, the number of replicas decreases.
-The ReplicaSet detects that one Pod is missing and creates
+When I delete one Pod, the number of running Pods temporarily
+decreases. The ReplicaSet detects that one Pod is missing and creates
 a new one. The scheduler assigns the new Pod to a node.
 After the container starts and passes the readiness probe,
 it can receive traffic through the Service.
@@ -302,7 +302,7 @@ using a custom Terraform module (`infra/modules/app`) and a Helm chart.
 | dev | `envs/dev.tfvars` | 1 |
 | prod | `envs/prod.tfvars` | 3 |
 
-The `env` variable is validated to accept only `dev` or `prod`.
+The `env` variable can only be `dev` or `prod`.
 The database password is not stored in Git. Terraform asks for it.
 
 Both environments use the same local state, so destroy one
@@ -406,8 +406,8 @@ Plan: 0 to add, 1 to change, 0 to destroy.
 
 ![Terraform plan](assets/terraform-plan.png)
 
-Only the number of replicas is changed.
-The other values are updated by Helm.
+The number of replicas changes from 3 to 1.
+No Terraform resources are created or destroyed.
 
 Apply the change and check the Pods:
 
@@ -430,11 +430,10 @@ terraform destroy -auto-approve -var-file="envs/dev.tfvars"
 
 ### Terraform State
 
-Terraform state stores information about the managed infrastructure
-and may contain sensitive data, such as database passwords and
-cluster credentials. It is excluded from Git to prevent exposing
-this information. It also changes after every apply, so different
-copies in Git could conflict.
+The state file keeps information about everything Terraform created.
+It can also contain the database password and the cluster keys.
+That is why I don't keep it in Git. It also changes after every
+apply, so the copy in Git would quickly be out of date.
 
 ### GitHub Actions (Bonus)
 
@@ -442,7 +441,7 @@ A GitHub Actions workflow runs these checks on every pull request:
 
 - `terraform fmt -check -recursive`
 - `terraform validate`
-- `terraform plan`
+- `terraform plan -input=false -var-file=envs/dev.tfvars`
 
 The database password for the plan is stored in GitHub Secrets.
 
